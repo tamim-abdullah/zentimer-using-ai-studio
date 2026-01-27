@@ -5,7 +5,7 @@ interface FlipClockProps {
   is24Hour: boolean;
 }
 
-const FlipCard: React.FC<{ value: number | string; label: string }> = ({ value, label }) => {
+const FlipCard: React.FC<{ value: number | string; label: string; dimmed?: boolean }> = ({ value, label, dimmed }) => {
   const formattedValue = value.toString().padStart(2, '0');
 
   return (
@@ -14,7 +14,7 @@ const FlipCard: React.FC<{ value: number | string; label: string }> = ({ value, 
         {/* Top/Bottom gloss effect/split line */}
         <div className="absolute top-1/2 left-0 right-0 h-px bg-black/40 z-10 shadow-[0_1px_0_rgba(255,255,255,0.05)]"></div>
         
-        <span className="font-mono text-5xl sm:text-7xl md:text-8xl font-bold text-zinc-100 tracking-wider leading-none relative z-0 drop-shadow-lg">
+        <span className={`font-mono text-5xl sm:text-7xl md:text-8xl font-bold tracking-wider leading-none relative z-0 drop-shadow-lg transition-opacity duration-300 ${dimmed ? 'text-zinc-100/30' : 'text-zinc-100'}`}>
           {formattedValue}
         </span>
       </div>
@@ -32,7 +32,7 @@ export const FlipClock: React.FC<FlipClockProps> = ({ time, is24Hour }) => {
         <div className="text-4xl sm:text-6xl text-zinc-700 font-light -mt-4 pb-4 animate-pulse">:</div>
         <FlipCard value={time.getMinutes()} label="Minutes" />
         <div className="text-4xl sm:text-6xl text-zinc-700 font-light hidden sm:block -mt-4 pb-4 animate-pulse">:</div>
-        <FlipCard value={time.getSeconds()} label="Seconds" />
+        <FlipCard value={time.getSeconds()} label="Seconds" dimmed={true} />
       </div>
     </div>
   );

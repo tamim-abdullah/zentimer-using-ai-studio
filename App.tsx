@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Task, TimeEntry, TaskStatus } from './types';
 import { FlipClock } from './components/FlipClock';
 import { Button } from './components/Button';
-import { Plus, Play, Pause, Trash2, Clock, CheckCircle2, X, AlertTriangle } from 'lucide-react';
+import { Plus, Play, Pause, Trash2, Clock, CheckCircle2, X, AlertTriangle, RotateCcw, AlertCircle } from 'lucide-react';
 
 export default function App() {
   // --- State ---
@@ -20,6 +20,7 @@ export default function App() {
   const [now, setNow] = useState(new Date());
   const [is24Hour, setIs24Hour] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
+  const [showTitleWarning, setShowTitleWarning] = useState(false);
   
   // Task Creation State
   const [isAddingTask, setIsAddingTask] = useState(false);
@@ -74,26 +75,29 @@ export default function App() {
   // --- Actions ---
   const handleAddTask = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newTitle.trim()) {
-      const h = parseInt(hours) || 0;
-      const m = parseInt(minutes) || 0;
-      const totalHours = h + (m / 60);
+    if (!newTitle.trim()) {
+      setShowTitleWarning(true);
+      return;
+    }
 
-      if (totalHours > 0) {
-        const newTask: Task = {
-          id: crypto.randomUUID(),
-          title: newTitle,
-          estimatedHours: totalHours,
-          status: TaskStatus.TODO,
-          subtasks: [],
-          createdAt: Date.now()
-        };
-        setTasks([newTask, ...tasks]); // Add to top
-        setNewTitle('');
-        setHours('1');
-        setMinutes('0');
-        setIsAddingTask(false);
-      }
+    const h = parseInt(hours) || 0;
+    const m = parseInt(minutes) || 0;
+    const totalHours = h + (m / 60);
+
+    if (totalHours > 0) {
+      const newTask: Task = {
+        id: crypto.randomUUID(),
+        title: newTitle.trim(),
+        estimatedHours: totalHours,
+        status: TaskStatus.TODO,
+        subtasks: [],
+        createdAt: Date.now()
+      };
+      setTasks([newTask, ...tasks]); // Add to top
+      setNewTitle('');
+      setHours('1');
+      setMinutes('0');
+      setIsAddingTask(false);
     }
   };
 
@@ -125,6 +129,13 @@ export default function App() {
     } else {
       startTimer(taskId);
     }
+  };
+
+  const resetTaskTime = (taskId: string) => {
+    const wasActive = activeTaskId === taskId;
+    if (wasActive) stopTimer();
+    setTimeEntries(prev => prev.filter(e => e.taskId !== taskId));
+    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: TaskStatus.TODO } : t));
   };
 
   const confirmDelete = () => {
@@ -218,7 +229,7 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-                <Button type="submit" className="w-full">Start Tracking</Button>
+                <Button type="submit" className="w-full">Add Task</Button>
               </form>
             </div>
           </div>
@@ -314,7 +325,17 @@ export default function App() {
                             </div>
                           )}
 
-                          <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
+                              {/* Reset Button */}
+                              <button 
+                                 onClick={() => resetTaskTime(task.id)}
+                                 className="p-2 text-zinc-600 hover:text-zinc-300 hover:bg-zinc-800 rounded-lg transition-colors"
+                                 title="Reset tracked time"
+                              >
+                                 <RotateCcw className="w-4 h-4" />
+                              </button>
+
+                              {/* Delete Button */}
                               <button 
                                  onClick={() => setTaskToDelete(task.id)}
                                  className="p-2 text-zinc-600 hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-colors"
@@ -332,7 +353,7 @@ export default function App() {
         </div>
       </div>
       
-      {/* Confirmation Modal */}
+      {/* Delete Confirmation Modal */}
       {taskToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4 animate-in fade-in duration-200">
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl ring-1 ring-zinc-800 animate-in zoom-in-95 duration-200">
@@ -350,6 +371,28 @@ export default function App() {
              <div className="flex gap-3 justify-end pl-14">
                <Button variant="ghost" onClick={() => setTaskToDelete(null)} size="sm" className="text-zinc-300 hover:text-zinc-100">Cancel</Button>
                <Button variant="danger" onClick={confirmDelete} size="sm" className="bg-red-600 hover:bg-red-500 text-white border-none shadow-lg shadow-red-900/20">Delete Task</Button>
+             </div>
+          </div>
+        </div>
+      )}
+
+      {/* No Title Warning Modal */}
+      {showTitleWarning && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4 animate-in fade-in duration-200">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl ring-1 ring-zinc-800 animate-in zoom-in-95 duration-200">
+             <div className="flex items-start gap-4">
+                <div className="p-3 rounded-full bg-zinc-800 text-zinc-100 flex-shrink-0">
+                   <AlertCircle className="w-6 h-6" />
+                </div>
+                <div>
+                   <h3 className="text-lg font-semibold text-zinc-100 mb-2">Title Required</h3>
+                   <p className="text-zinc-400 text-sm leading-relaxed mb-6">
+                     Please give your task a name so you can track your focus accurately.
+                   </p>
+                </div>
+             </div>
+             <div className="flex gap-3 justify-end pl-14">
+               <Button variant="primary" onClick={() => setShowTitleWarning(false)} size="sm" className="w-full sm:w-auto">Understood</Button>
              </div>
           </div>
         </div>
